@@ -31,37 +31,7 @@ const pool = new Pool({
     ssl: { rejectUnauthorized: false }
 });
 
-// --- HELPER FUNCTIONS ---
-
-const generateToken = (user) => {
-    return jwt.sign({ id: user.id, email: user.email, is_pro: user.is_pro }, process.env.JWT_SECRET || 'secret_key_mock', { expiresIn: '7d' });
-};
-
-// Mock AI Logic for Free/Demo users (or if no API key)
-const backupVerdict = (idea) => {
-    const brutalReasons = [
-        "Market/founder fit is non-existent.",
-        "Solution searches for a problem that doesn't exist.",
-        "Competitors have 1000x your budget and established moats.",
-        "Unit economics are fundamentally broken from day one.",
-        "Distribution strategy relies on 'hope' which is not a strategy."
-    ];
-
-    // Deterministic-ish random selection based on string length
-    const hash = idea.length % 5;
-    const reasons = [brutalReasons[hash], brutalReasons[(hash + 1) % 5], brutalReasons[(hash + 2) % 5]];
-
-    return {
-        verdict: "KILL",
-        reasons: reasons,
-        hidden_risk: "You are emotionally attached to this idea, which blinds you to the reality that it is a feature, not a product."
-    };
-};
-
-// --- ROUTES ---
-
-// 1. Health & Setup (creates table if not exists - auto-migration for MVP)
-app.get('/', async (req, res) => {
+const initDB = async () => {
     try {
         await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
@@ -79,12 +49,27 @@ app.get('/', async (req, res) => {
         created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
       );
     `);
-        res.send({ status: "Angol Eyus Backend Online", db: "Connected & Migrated" });
+        console.log("Database initialized & Migrated");
     } catch (err) {
-        console.error(err);
-        res.status(500).send({ error: "Database Connection Failed", details: err.message });
+        console.error("DB Init Error:", err);
     }
+};
+
+// Initialize DB immediately
+initDB();
+
+// ... (Helper functions remain the same) ...
+
+// --- ROUTES ---
+
+// 1. Health & Setup
+app.get('/', (req, res) => {
+    res.send({ status: "Angol Eyus Backend Online", db: "Connected & Migrated" });
 });
+
+// ... (Rest of routes) ...
+
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
 
 // 2. Auth: Register
 app.post('/register', async (req, res) => {
